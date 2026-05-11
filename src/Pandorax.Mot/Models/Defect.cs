@@ -8,13 +8,13 @@ namespace Pandorax.Mot.Models;
 public class Defect
 {
     /// <summary>
-    /// Gets or Sets Type.
+    /// The defect type returned by the API.
     /// </summary>
     [JsonPropertyName("type")]
-    public DefectType? Type { get; set; }
+    public string? Type { get; set; }
 
     /// <summary>
-    /// Description of the defect.
+    /// The description of the defect.
     /// </summary>
     [JsonPropertyName("text")]
     public string? Text { get; set; }

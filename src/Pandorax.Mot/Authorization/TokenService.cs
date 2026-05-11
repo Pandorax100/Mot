@@ -8,6 +8,7 @@ namespace Pandorax.Mot.Authorization;
 internal sealed class TokenService(IOptions<MotHistoryOptions> options, HttpClient httpClient, IMemoryCache memoryCache)
 {
     private const string MemoryCacheKey = "MotHistoryApiAccessToken";
+    private const int ExpirySafetyMarginSeconds = 60;
     private readonly MotHistoryOptions _options = options.Value;
     private readonly HttpClient _httpClient = httpClient;
 
@@ -26,7 +27,7 @@ internal sealed class TokenService(IOptions<MotHistoryOptions> options, HttpClie
             Address = _options.TokenUrl,
             ClientId = _options.ClientId,
             ClientSecret = _options.ClientSecret,
-            Scope = MotHistoryConstants.DefaultScopeUrl,
+            Scope = _options.Scope,
         };
 
         TokenResponse tokenResponse = await _httpClient.RequestClientCredentialsTokenAsync(tokenRequest);
@@ -36,9 +37,19 @@ internal sealed class TokenService(IOptions<MotHistoryOptions> options, HttpClie
             _memoryCache.Set(
                 MemoryCacheKey,
                 tokenResponse.AccessToken,
-                DateTime.UtcNow.AddSeconds(tokenResponse.ExpiresIn));
+                BuildCacheOptions(tokenResponse.ExpiresIn));
         }
 
         return tokenResponse.AccessToken;
+    }
+
+    private static MemoryCacheEntryOptions BuildCacheOptions(int expiresIn)
+    {
+        int cacheSeconds = Math.Max(1, expiresIn - ExpirySafetyMarginSeconds);
+
+        return new MemoryCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(cacheSeconds),
+        };
     }
 }
